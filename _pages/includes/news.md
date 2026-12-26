@@ -1,17 +1,7 @@
-# <i class="fas fa-newspaper section-icon"></i> News
-
-{% capture news_items %}
-- *2025 - Now:* Deep in the trenches with multi-modal anomaly detection, embodied AI, and agent frameworks. Always open to chat if our interests overlap!
-
-- *2025.12:* 🏆 Received the **National Scholarship** — still can't quite believe it.
-
-- *2026.09:* 🎓 Grad school admissions: wrapped! Next stop, **Peking University**. Beijing, see you soon.
-
-- *2026.10:* 🏆 Received the **National Scholarship** again. Still feels a little unreal.
-{% endcapture %}
-
-<div class="news-wrapper">
-  <div class="news-content" id="newsContent">
-    {{ news_items | markdownify }}
+<section class="block split" id="-news">
+  <h2>News</h2>
+  <div class="history">
+    <article><time class="date" datetime="2026-09">Sep 2026</time><div>I’m heading to Peking University for my PhD. See you in Beijing!</div></article>
+    <article><time class="date" datetime="2026-06">Jun 2026</time><div>The <a target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/2606.13578">LabVLA technical report {% include icon.html name="up" %}</a> is out.</div></article>
   </div>
-</div>
+</section>

@@ -22,3 +22,9 @@ node_modules/
 
 # Local full-size originals; generated WebP covers are published.
 assets/portfolio/generated/*.png
+
+# Local backups, offline preview and Jekyll caches
+_backups/
+_preview/
+.jekyll-cache/
+.bundle/

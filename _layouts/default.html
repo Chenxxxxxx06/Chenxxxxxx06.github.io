@@ -1,35 +1,18 @@
 ---
 ---
-
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
     {% include head.html %}
     {% include head/custom.html %}
-    <style>.PaperTitle{font-size:1.2em}</style>
   </head>
-
   <body>
-
-    {% include browser-upgrade.html %}
+    <a href="#main" class="skip">Skip to content</a>
+    {% include icons.html %}
     {% include masthead.html %}
-
-    <div id="main" role="main">
-      {% include sidebar.html %}
-    
-      <article class="page" itemscope itemtype="http://schema.org/CreativeWork">
-        {% if page.title %}<meta itemprop="headline" content="{{ page.title | markdownify | strip_html | strip_newlines | escape_once }}">{% endif %}
-        <div class="page__inner-wrap">
-          <section class="page__content" itemprop="text">
-            {{ content }}
-          </section>
-        </div>
-      </article>
-    </div>
-
-    {% include mascot.html %}
-
+    <main class="wrap" id="main">
+      {{ content }}
+    </main>
     {% include scripts.html %}
-
   </body>
 </html>

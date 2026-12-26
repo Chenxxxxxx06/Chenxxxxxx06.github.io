@@ -11,6 +11,9 @@
     var index = 0;
     var loading = false;
     function updateLabel() {
+      button.querySelectorAll('b').forEach(function (dot, position) {
+        dot.classList.toggle('current', position === index);
+      });
       button.setAttribute('aria-label', 'Next photo (' + (index + 1) + ' of ' + photos.length + ')');
     }
     updateLabel();

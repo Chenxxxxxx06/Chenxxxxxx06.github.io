@@ -1,13 +1,10 @@
-/**
- * Custom scripts for news toggle, publication filtering, sidebar pin, and nav close
- */
-
 // ── Background wave-mosaic grid ──────────────────────────────────────────────
 // Fixed grid of tiles; each tile's opacity is driven by overlapping sine waves
 // → looks like ocean surface viewed from above (gentle rise-and-fall ripple)
 (function () {
   var canvas, ctx, t = 0;
   var TILE = 26, GAP = 1;
+  var motion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
   var rafId = null;
   var cachedRgb = '10,10,10';
   var lastDraw = 0;
@@ -29,7 +26,7 @@
   }
 
   function prepareColors() {
-    cachedRgb = rgb();
+    cachedRgb = window.getComputedStyle && window.getComputedStyle(document.documentElement).getPropertyValue('--grid-rgb').trim() || rgb();
     for (var i = 0; i <= 20; i++) fillStyles[i] = 'rgba(' + cachedRgb + ',' + (i / 100) + ')';
   }
 
@@ -42,7 +39,7 @@
   }
 
   function frame(ts) {
-    rafId = requestAnimationFrame(frame);
+    rafId = motion && motion.matches ? null : requestAnimationFrame(frame);
     if (ts - lastDraw < FRAME_MS) return; // skip frame — throttle to 24 fps
     lastDraw = ts;
 
@@ -94,6 +91,7 @@
       canvas.width  = newW;
       canvas.height = newH;
       prepareGrid();
+      if (motion && motion.matches) frame(lastDraw + FRAME_MS + 1);
     }, 120);
   }
 
@@ -101,7 +99,7 @@
   function onVisibilityChange() {
     if (document.hidden) {
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    } else {
+    } else if (!motion || !motion.matches) {
       if (!rafId) rafId = requestAnimationFrame(frame);
     }
   }
@@ -109,6 +107,10 @@
   document.addEventListener('DOMContentLoaded', function () {
     canvas = document.createElement('canvas');
     canvas.id = 'ambient-grid';
+    if (window.getComputedStyle) {
+      TILE = parseInt(window.getComputedStyle(document.documentElement).getPropertyValue('--tile'),10) || TILE;
+      canvas.setAttribute('aria-hidden','true');
+    }
     canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;' +
                            'z-index:0;pointer-events:none;will-change:transform;' +
                            '-webkit-backface-visibility:hidden;backface-visibility:hidden;';
@@ -120,18 +122,28 @@
     prepareColors();
     window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', onVisibilityChange);
-    rafId = requestAnimationFrame(frame);
+    function resetMotion() {
+      if (rafId) cancelAnimationFrame(rafId);
+      frame(lastDraw + FRAME_MS + 1);
+    }
+    if (motion) {
+      if (motion.addEventListener) motion.addEventListener('change', resetMotion);
+      resetMotion();
+    } else rafId = requestAnimationFrame(frame);
   });
 
   // Watch for data-theme changes with MutationObserver — avoids patching Element.prototype
-  new MutationObserver(prepareColors)
+  new MutationObserver(function () {
+    prepareColors();
+    if (ctx && motion && motion.matches) frame(lastDraw + FRAME_MS + 1);
+  })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 })();
 
 // ── Theme Switcher ──────────────────────────────────────────────────────────
 (function () {
   var THEMES = ['white', 'yellow', 'blue', 'dark'];
-  var LABELS = { white: 'Pure White', yellow: 'Warm Yellow', blue: 'Cool Blue', dark: 'Dark' };
+  var LABELS = { white: 'Paper', yellow: 'Honey', blue: 'Sky', dark: 'Night' };
 
   function applyTheme(theme) {
     if (THEMES.indexOf(theme) === -1) theme = 'white';
@@ -164,283 +176,100 @@
       btn.className = 'theme-dot';
       btn.dataset.theme = t;
       btn.title = LABELS[t];
+      btn.textContent = LABELS[t];
       btn.setAttribute('aria-label', LABELS[t]);
       btn.addEventListener('click', function () { applyTheme(t); });
       switcher.appendChild(btn);
     });
-    document.body.appendChild(switcher);
+    var trigger = document.getElementById('color-btn');
+    if (trigger) {
+      switcher.className = 'popover';
+      switcher.hidden = true;
+      trigger.parentElement.appendChild(switcher);
+    } else document.body.appendChild(switcher);
     // Re-apply to mark active dot after DOM is ready
     applyTheme(saved);
   });
 })();
 
-// ── Scroll-spy — highlight the active section's nav link ─────────────────────
-(function () {
-  document.addEventListener('DOMContentLoaded', function () {
-    var links = document.querySelectorAll('.site-nav__link[href*="#"]');
-    if (!links.length) return;
 
-    // Build list of { el, link } pairs for anchors that exist on the page
-    var anchors = [];
-    links.forEach(function (link) {
-      var hash = (link.getAttribute('href') || '').split('#')[1];
-      if (!hash) return;
-      var el = document.getElementById(hash);
-      if (el) anchors.push({ el: el, link: link });
+// ── Scroll-spy and keyboard-friendly header menus.
+document.addEventListener('DOMContentLoaded', function () {
+  const menus = [...document.querySelectorAll('.menu')];
+  menus.forEach(menu => {
+    const trigger = menu.querySelector('button');
+    const panel = menu.querySelector('.popover');
+    if (!panel) return;
+    function setOpen(open) {
+      trigger.setAttribute('aria-expanded',String(open));
+      panel.hidden = !open;
+    }
+    trigger.addEventListener('click', () => {
+      setOpen(panel.hidden);
+      if (!panel.hidden) (panel.querySelector('[aria-pressed=true]') || panel.querySelector('a')).focus({preventScroll:true});
     });
-    if (!anchors.length) return;
-
-    var current = null;
-    var suppressUntil = 0;
-    var nav = document.querySelector('.site-nav');
-
-    // Scroll the nav strip so the active link is always visible
-    function scrollNavToLink(link) {
-      if (!nav) return;
-      var navRect  = nav.getBoundingClientRect();
-      var linkRect = link.getBoundingClientRect();
-      var pad = 12;
-      var visLeft  = linkRect.left  - navRect.left;
-      var visRight = linkRect.right - navRect.left;
-      if (visLeft < pad) {
-        nav.scrollLeft += visLeft - pad;
-      } else if (visRight > navRect.width - pad) {
-        nav.scrollLeft += visRight - navRect.width + pad;
+    panel.addEventListener('click', e => {
+      if (!e.target.closest('a,button')) return;
+      setOpen(false);
+      trigger.focus({preventScroll:true});
+    });
+    menu.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        trigger.focus({preventScroll:true});
       }
-    }
-
-    function setActive(link) {
-      if (current === link) return;
-      links.forEach(function (l) {
-        l.classList.remove('nav-active');
-        l.removeAttribute('aria-current');
-      });
-      current = link;
-      if (current) {
-        current.classList.add('nav-active');
-        current.setAttribute('aria-current', 'location');
-        scrollNavToLink(current);
-      }
-    }
-
-    // Click: lock highlight + suppress scroll-spy for 1 s
-    // Use the same CSS scroll offset for every section, without spacer elements.
-    // Capture before the legacy jQuery smooth-scroll handler.
-    links.forEach(function (link) {
-      link.addEventListener('click', function (e) {
-        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-        var hash = (link.getAttribute('href') || '').split('#')[1];
-        var target = hash && document.getElementById(hash);
-        if (!target) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        setActive(link);
-        suppressUntil = Date.now() + 1000;
-        var behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-        if ((link.getAttribute('href') || '').indexOf('about-me') !== -1) {
-          window.scrollTo({ top: 0, behavior: behavior });
-        } else target.scrollIntoView({ block: 'start', behavior: behavior });
-        window.history.replaceState(null, '', '#' + hash);
-      }, { capture: true });
     });
-
-    var scrollPending = false;
-    function onScroll() {
-      if (Date.now() < suppressUntil) return;
-      if (scrollPending) return;
-      scrollPending = true;
-      requestAnimationFrame(function () {
-        scrollPending = false;
-        if (Date.now() < suppressUntil) return;
-        var offset = 80;
-        var scrollY = window.scrollY + offset;
-        var active = anchors[0].link;
-        for (var i = anchors.length - 1; i >= 0; i--) {
-          if (anchors[i].el.getBoundingClientRect().top + window.scrollY <= scrollY) {
-            active = anchors[i].link;
-            break;
-          }
-        }
-        setActive(active);
-      });
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-  });
-})();
-
-// Segmented control — move indicator to the active segment
-function moveSegIndicator(control, activeBtn) {
-  var indicator = control.querySelector('.seg-indicator');
-  if (!indicator) return;
-  indicator.style.left = activeBtn.offsetLeft + 'px';
-  indicator.style.width = activeBtn.offsetWidth + 'px';
-}
-
-// News Toggle — smooth animation using exact scrollHeight
-function toggleNews() {
-  var content = document.getElementById('newsContent');
-  var btn = document.getElementById('newsToggleBtn');
-  if (!content || !btn) return;
-
-  var btnText = btn.querySelector('span');
-  var isExpanded = content.classList.contains('expanded');
-
-  if (isExpanded) {
-    content.style.maxHeight = content.scrollHeight + 'px';
-    content.classList.remove('expanded');
-    requestAnimationFrame(function() { requestAnimationFrame(function() {
-      content.style.maxHeight = '300px';
-    }); });
-    if (btnText) btnText.textContent = 'Show More';
-  } else {
-    content.style.maxHeight = content.scrollHeight + 'px';
-    content.classList.add('expanded');
-    content.addEventListener('transitionend', function handler(e) {
-      if (e.propertyName === 'max-height') content.style.maxHeight = 'none';
-    }, { once: true });
-    if (btnText) btnText.textContent = 'Show Less';
-  }
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-  // Detach sidebar from Stickyfill
-  var sidebar = document.querySelector('.sidebar');
-  if (sidebar) {
-    sidebar.classList.remove('sticky');
-    if (window.Stickyfill) Stickyfill.remove(sidebar);
-  }
-
-  // Init all seg-controls: position indicator over the active button
-  requestAnimationFrame(function() {
-    document.querySelectorAll('.seg-control').forEach(function(control) {
-      var activeBtn = control.querySelector('.seg-btn.active');
-      if (activeBtn) moveSegIndicator(control, activeBtn);
-    });
+    document.addEventListener('click', e => {if (!menu.contains(e.target)) setOpen(false);});
+    document.addEventListener('focusin', e => {if (!menu.contains(e.target)) setOpen(false);});
   });
 
-  // Publication filter
-  var pubFilter = document.getElementById('pubFilter');
-  var boxes = document.querySelectorAll('.paper-box');
-  if (pubFilter) {
-    pubFilter.querySelectorAll('.seg-btn').forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        pubFilter.querySelectorAll('.seg-btn').forEach(function(b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        moveSegIndicator(pubFilter, btn);
-        var filter = btn.dataset.filter;
-        boxes.forEach(function(box) {
-          var isCore = box.dataset.core === 'true';
-          box.style.display = (filter === 'all' || (filter === 'core' && isCore)) ? '' : 'none';
-        });
-      });
-    });
+  const pairs = Array.from(document.querySelectorAll('.site-nav__link'), link =>
+    [link,document.getElementById(link.hash.slice(1))]).filter(pair=>pair[1]);
+  const header = document.querySelector('.masthead');
+  const more = document.querySelector('#more-btn');
+  let current;
+  function track() {
+    const top = header.offsetHeight + 35;
+    let chosen = pairs[0]?.[0];
+    const bottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    for (const [link,section] of pairs) {
+      if (section.getBoundingClientRect().top <= top) chosen = link;
+      // Near the bottom several links share the same final scroll position.
+      if (bottom && location.hash === link.hash && section.getBoundingClientRect().top < window.innerHeight){
+        chosen = link;
+        break;
+      }
+    }
+    if (bottom && !pairs.some(([link,node])=>link.hash===location.hash && node.getBoundingClientRect().top>=0)) chosen=pairs[pairs.length-1][0];
+    if (current===chosen) return;
+    current=chosen;
+    for (const [link] of pairs) {
+      link.classList.toggle('nav-active',link===chosen);
+      if (link===chosen) link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    }
+    more.classList.toggle('nav-active',Boolean(chosen?.closest('#more-links')));
   }
-
-  // News toggle
-  var newsToggle = document.getElementById('newsToggleBtn');
-  if (newsToggle) newsToggle.addEventListener('click', toggleNews);
+  function reveal(hash) {
+    const target=document.getElementById(hash.slice(1));
+    if (!target) return;
+    if (target.tagName==='DETAILS') target.open=true;
+    if (target.matches('.portfolio-card')) target.dispatchEvent(new Event('showproject'));
+  }
+  document.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener('click',()=>{
+    reveal(link.hash);
+    if(link.hash===location.hash)requestAnimationFrame(track);
+  }));
+  window.addEventListener('hashchange',()=>{reveal(location.hash);track()});
+  window.addEventListener('resize',track);
+  document.addEventListener('toggle',track,true);
+  let pending = false;
+  window.addEventListener('scroll',()=>{
+    if (!pending) requestAnimationFrame(()=>{pending=false;track()});
+    pending = true;
+  },{passive:true});
+  requestAnimationFrame(()=>{reveal(location.hash);track()});
 });
-
-// Sidebar Pin — JS-based because CSS position:sticky is unreliable with the
-// Susy float-based grid layout used by this theme.
-(function () {
-  var BREAKPOINT = 925;
-
-  function pin() {
-    if (window.innerWidth < BREAKPOINT) return;
-    var sidebar = document.querySelector('.sidebar');
-    if (!sidebar || sidebar.classList.contains('sidebar--pinned')) return;
-
-    var masthead = document.querySelector('.masthead');
-    var top = masthead ? Math.round(masthead.getBoundingClientRect().bottom) : 0;
-    var rect = sidebar.getBoundingClientRect();
-
-    // Spacer keeps the layout width occupied
-    var spacer = document.createElement('div');
-    spacer.className = 'sidebar-spacer';
-    spacer.style.width = Math.round(rect.width) + 'px';
-    spacer.style.flexShrink = '0';
-    sidebar.parentNode.insertBefore(spacer, sidebar);
-
-    sidebar.style.top = top + 'px';
-    sidebar.style.left = Math.round(rect.left) + 'px';
-    sidebar.style.width = Math.round(rect.width) + 'px';
-    sidebar.classList.add('sidebar--pinned');
-  }
-
-  function unpin() {
-    var sidebar = document.querySelector('.sidebar');
-    var spacer = document.querySelector('.sidebar-spacer');
-    if (sidebar) {
-      sidebar.classList.remove('sidebar--pinned');
-      sidebar.style.top = sidebar.style.left = sidebar.style.width = '';
-    }
-    if (spacer && spacer.parentNode) spacer.parentNode.removeChild(spacer);
-  }
-
-  document.addEventListener('DOMContentLoaded', function () {
-    requestAnimationFrame(pin);
-  });
-
-  var resizeTimer;
-  window.addEventListener('resize', function () {
-    clearTimeout(resizeTimer);
-    unpin();
-    resizeTimer = setTimeout(function () { requestAnimationFrame(pin); }, 150);
-  });
-})();
-
-// (scroll-spy and nav click handling moved above)
-
-// ── Portfolio video autoplay on visible ────────────────────────────────────
-(function () {
-  function setupPortfolioVideos() {
-    var videos = document.querySelectorAll('.portfolio-video[data-autoplay]');
-    if (!videos.length) return;
-
-    if ('IntersectionObserver' in window) {
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          var video = entry.target;
-          var card = video.closest('.portfolio-card');
-          var playBtn = card ? card.querySelector('.portfolio-card__play') : null;
-
-          if (entry.isIntersecting) {
-            video.play().then(function () {
-              if (card) card.classList.add('is-playing');
-            }).catch(function () {
-              // autoplay blocked — user needs to interact first
-            });
-          } else {
-            video.pause();
-            if (card) card.classList.remove('is-playing');
-          }
-        });
-      }, { threshold: 0.6 });
-
-      videos.forEach(function (v) { observer.observe(v); });
-    }
-
-    // Click-to-toggle play/pause on video cards
-    document.querySelectorAll('.portfolio-card--video').forEach(function (card) {
-      card.addEventListener('click', function (e) {
-        var video = card.querySelector('video');
-        if (!video) return;
-        if (video.paused) {
-          video.play();
-          card.classList.add('is-playing');
-        } else {
-          video.pause();
-          card.classList.remove('is-playing');
-        }
-      });
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', setupPortfolioVideos);
-})();
 
 // ── Portfolio carousel controls ────────────────────────────────────────────
 (function () {
@@ -505,6 +334,7 @@ document.addEventListener('DOMContentLoaded', function() {
     next.addEventListener('click', function () { goTo(currentIndex + 1); });
 
     track.addEventListener('keydown', function (event) {
+      if (!root.classList.contains('is-carousel')) return;
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
         goTo(currentIndex - 1);
@@ -535,7 +365,38 @@ document.addEventListener('DOMContentLoaded', function() {
       window.addEventListener('resize', function () { update(indexFromScroll()); });
     }
 
-    update(0);
+    // With three cards, wide screens can show the entire collection.
+    // Keep the same snap points and keyboard controls in the single-project view.
+    var narrow = window.matchMedia('(max-width: 690px)');
+    var toggles = root.querySelectorAll('[data-view]');
+    var manual = false;
+    function setLayout(value) {
+      var carousel = value === 'carousel';
+      root.classList.toggle('is-carousel', carousel);
+      track.setAttribute('tabindex', carousel ? '0' : '-1');
+      toggles.forEach(function (button) {
+        button.setAttribute('aria-pressed', String(button.dataset.view === value));
+      });
+      if (carousel) goTo(currentIndex);
+      else update(0);
+    }
+    toggles.forEach(function (button) {
+      button.addEventListener('click', function () {
+        manual = true;
+        setLayout(button.dataset.view);
+      });
+    });
+    cards.forEach(function (card,index) {
+      card.addEventListener('showproject', function () {
+        if (root.classList.contains('is-carousel')) goTo(index);
+      });
+    });
+    function adapt() {
+      if (!manual) setLayout(narrow.matches ? 'carousel' : 'grid');
+      else if (root.classList.contains('is-carousel')) goTo(currentIndex);
+    }
+    window.addEventListener('resize',adapt);
+    adapt();
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -543,8 +404,9 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 })();
 
-// Activity heatmaps. The JSON contains aggregate counts only. A local scheduled
-// task runs scripts/refresh_activity.ps1 every six hours and publishes the snapshot.
+
+// Activity heatmaps. The embedded snapshot works offline. HTTP previews also
+// check the published aggregate counts for a newer snapshot.
 (function () {
   var DAY_MS = 24 * 60 * 60 * 1000;
   var REFRESH_MS = 6 * 60 * 60 * 1000;
@@ -561,6 +423,25 @@ document.addEventListener('DOMContentLoaded', function() {
 
   function validCount(value) {
     return typeof value === 'number' && isFinite(value) && value >= 0;
+  }
+
+  function displayPeriod(id, period, monthsOnly) {
+    var label = document.getElementById(id);
+    if (!label) return;
+    if (!period || !validDate(period.start) || !validDate(period.end) || period.start > period.end) {
+      label.textContent = 'Recorded activity';
+      return;
+    }
+    var start = period.start, end = period.end;
+    function format(value, year) {
+      return new Date(value + 'T00:00:00Z').toLocaleDateString('en-US', {
+        timeZone: 'UTC', month: 'short', day: monthsOnly ? undefined : 'numeric',
+        year: year ? 'numeric' : undefined
+      });
+    }
+    var same = start === end || (monthsOnly && start.slice(0, 7) === end.slice(0, 7));
+    var prefix = same ? '' : format(start, start.slice(0, 4) !== end.slice(0, 4)) + ' – ';
+    label.textContent = prefix + format(end, true);
   }
 
   function validDays(days, valueKey) {
@@ -652,7 +533,9 @@ document.addEventListener('DOMContentLoaded', function() {
       var column = Math.floor((date - firstSunday) / (7 * DAY_MS));
       var weekday = date.getUTCDay();
       var month = date.getUTCMonth();
-      if (month !== lastMonth && column - lastMonthColumn >= 4) {
+      // The first month can be partial. Shift the next label by a week
+      // when needed instead of skipping that month entirely.
+      if (month !== lastMonth && column - lastMonthColumn >= 3) {
         var label = document.createElement('span');
         label.className = 'activity-heatmap__month';
         label.style.gridColumn = (column + 2) + ' / span ' + Math.min(3, weekCount - column);
@@ -661,8 +544,8 @@ document.addEventListener('DOMContentLoaded', function() {
         label.textContent = monthNames[month];
         chart.appendChild(label);
         lastMonthColumn = column;
+        lastMonth = month;
       }
-      lastMonth = month;
 
       var value = Number(item[valueKey] || 0);
       var cell = document.createElement('span');
@@ -679,6 +562,23 @@ document.addEventListener('DOMContentLoaded', function() {
 
     var currentCell = cells.length - 1;
     cells[currentCell].setAttribute('tabindex', '0');
+    // Keep the daily value visible on touch screens and when using the keyboard.
+    var detail = document.getElementById(element.id + 'Detail');
+    if (detail) {
+      function inspect(event) {
+        var index = cells.indexOf(event.target);
+        if (index < 0) return;
+        detail.textContent = cells[index].title;
+        if (event.type !== 'pointerover') {
+          cells[currentCell].setAttribute('tabindex', '-1');
+          cells[index].setAttribute('tabindex', '0');
+          currentCell = index;
+        }
+      }
+      chart.addEventListener('pointerover', inspect);
+      chart.addEventListener('focusin', inspect);
+      chart.addEventListener('click', inspect);
+    }
     chart.addEventListener('keydown', function (event) {
       var active = cells.indexOf(document.activeElement);
       if (active < 0) return;
@@ -730,18 +630,28 @@ document.addEventListener('DOMContentLoaded', function() {
     var aiPeriodLabel = aiPeriod && validDate(aiPeriod.start) && validDate(aiPeriod.end) && aiPeriod.start <= aiPeriod.end
       ? aiPeriod.start + ' to ' + aiPeriod.end : 'published period';
 
+    displayPeriod('activityPeriod', payload.period || period, true);
+    displayPeriod('githubPeriod', period);
+    displayPeriod('tokenPeriod', aiPeriod);
     githubMetric.textContent = Number(payload.github.total_contributions || 0).toLocaleString('en-US');
     githubMetric.title = githubMetric.textContent + ' contributions · ' + periodLabel;
     tokenMetric.textContent = compact(periodTokens);
+    tokenMetric.setAttribute('data-exact-tokens', String(periodTokens));
     tokenMetric.title = periodTokens.toLocaleString('en-US') + ' tokens · ' + aiPeriodLabel;
     if (requestCount) {
-      requestCount.textContent = compact(periodRequests) + ' requests';
+      requestCount.textContent = periodRequests.toLocaleString('en-US') + ' requests';
       requestCount.title = aiPeriodLabel;
     }
     var githubTitle = document.getElementById('githubActivityTitle');
     var tokenTitle = document.getElementById('tokenActivityTitle');
-    if (githubTitle) { githubTitle.textContent = 'contributions in 6 months'; githubTitle.title = periodLabel; }
-    if (tokenTitle) { tokenTitle.textContent = 'tokens tracked'; tokenTitle.title = aiPeriodLabel; }
+    if (githubTitle) {
+      if (!githubTitle.textContent) githubTitle.textContent = 'contributions in 6 months';
+      githubTitle.title = periodLabel;
+    }
+    if (tokenTitle) {
+      if (!tokenTitle.textContent) tokenTitle.textContent = 'tokens tracked';
+      tokenTitle.title = aiPeriodLabel;
+    }
 
     renderHeatmap(document.getElementById('githubHeatmap'), payload.github.days, 'count', 'contributions');
     renderHeatmap(document.getElementById('tokenHeatmap'), payload.ai.days, 'tokens', 'tokens');
@@ -751,6 +661,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   function loadActivity(force) {
+    if (window.location.protocol === 'file:') return;
     var grid = document.getElementById('activityGrid');
     if (!grid) return;
     var now = Date.now();
@@ -793,7 +704,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
   document.addEventListener('DOMContentLoaded', function () {
     if (!document.getElementById('activityGrid')) return;
-    loadFallbackActivity();
+    var hasSnapshot = loadFallbackActivity();
+    if (window.location.protocol === 'file:') {
+      if (!hasSnapshot) showActivityStatus(true);
+      return;
+    }
     loadActivity(true);
     window.setInterval(function () { loadActivity(true); }, REFRESH_MS);
   });
@@ -804,7 +719,6 @@ document.addEventListener('DOMContentLoaded', function() {
   window.addEventListener('focus', function () { loadActivity(false); });
   window.addEventListener('pageshow', function () { loadActivity(false); });
 })();
-
 // Time-aware mascot. Schedule is calculated in Asia/Shanghai regardless of the
 // visitor's local timezone, then images cross-fade at natural daily boundaries.
 (function () {
@@ -852,9 +766,13 @@ document.addEventListener('DOMContentLoaded', function() {
     var contactOpen = false;
     var bubbleTimer = null;
 
+    // The offline preview carries the four images on the element itself.
+    function mascotSource(name) {
+      return image.getAttribute('data-' + name) || baseUrl + states[name].file;
+    }
     Object.keys(states).forEach(function (name) {
       var preload = new Image();
-      preload.src = baseUrl + states[name].file;
+      preload.src = mascotSource(name);
     });
 
     function closeBubble(resetStep) {
@@ -897,14 +815,14 @@ document.addEventListener('DOMContentLoaded', function() {
       closeContact();
 
       if (immediate) {
-        image.src = baseUrl + details.file;
+        image.src = mascotSource(nextState);
         image.alt = details.alt;
         return;
       }
 
       image.classList.add('is-changing');
       window.setTimeout(function () {
-        image.src = baseUrl + details.file;
+        image.src = mascotSource(nextState);
         image.alt = details.alt;
         window.requestAnimationFrame(function () {
           window.requestAnimationFrame(function () { image.classList.remove('is-changing'); });
@@ -914,7 +832,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function syncState(immediate) {
       var preview = new URLSearchParams(window.location.search).get('mascot');
-      setState(states[preview] ? preview : scheduledState(shanghaiMinutes()), immediate);
+      setState(Object.prototype.hasOwnProperty.call(states,preview) ? preview : scheduledState(shanghaiMinutes()), immediate);
     }
 
     button.addEventListener('click', function () {

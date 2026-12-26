@@ -53,6 +53,20 @@ exclude:
   - tests
   - scripts
   - tmp
+  - _backups
+  - _preview
+  - _pages/includes
+  - assets/css/main.scss
+  - assets/css/profile-photos.css
+  - assets/css/custom-overrides.css
+  - assets/css/profile-refresh.css
+  - assets/js/main.min.js
+  - assets/fonts/fa-*
+  - assets/portfolio/generated/ironrock*
+  - assets/portfolio/generated/minimax*
+  - assets/portfolio/ironrock*
+  - assets/portfolio/minimax*
+  - assets/portfolio/generated/prompts*
   - vendor
   - 3wei
   - output

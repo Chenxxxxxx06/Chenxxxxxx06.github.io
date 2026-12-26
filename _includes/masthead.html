@@ -1,13 +1,28 @@
-<div class="masthead">
-  <div class="masthead__inner-wrap">
-    <div class="masthead__menu">
-      <nav id="site-nav" class="site-nav">
-        <ul class="site-nav__links">
-          {% for link in site.data.navigation.main %}
-            <li><a href="{{ link.url }}" class="site-nav__link" target="_self">{{ link.title }}</a></li>
+<header class="masthead">
+  <div class="wrap bar">
+    <a class="brand" href="#-about-me" aria-label="Chen Xi, back to top">
+      <svg aria-hidden="true" viewBox="0 0 16 19"><use href="#flower"/></svg>
+      {{ site.author.name | escape }}
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      {% for item in site.data.navigation.main %}
+        <a class="site-nav__link" href="{{ item.url }}"{% if forloop.first %} aria-current="location"{% endif %}>{{ item.title }}</a>
+      {% endfor %}
+      <div class="menu">
+        <button class="icon-button" type="button" id="more-btn" aria-label="More sections" aria-controls="more-links" aria-expanded="false" title="More sections">
+          {% include icon.html name="more" %}
+        </button>
+        <div class="popover" id="more-links" hidden>
+          {% for item in site.data.navigation.more %}
+            <a class="site-nav__link" href="{{ item.url }}">{{ item.title }}</a>
           {% endfor %}
-        </ul>
-      </nav>
+        </div>
+      </div>
+    </nav>
+    <div class="settings menu">
+      <button type="button" class="icon-button" id="color-btn" aria-expanded="false" aria-controls="theme-switcher" aria-label="Change theme" title="Change theme">
+        {% include icon.html name="sun" %}{% include icon.html name="moon" %}
+      </button>
     </div>
   </div>
-</div>
+</header>
