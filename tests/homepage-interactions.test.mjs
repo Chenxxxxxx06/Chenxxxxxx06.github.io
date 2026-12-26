@@ -204,6 +204,21 @@ test('activity renders an HTML calendar cell for every recorded day, including z
   assert.equal(env.nodes.get('activityUpdated').hidden, true);
 });
 
+test('a short first month does not displace the next calendar label', async () => {
+  const payload = snapshot();
+  payload.github.days = Array.from({ length: 21 }, (_, i) => ({
+    date: new Date(Date.UTC(2026, 5, 27 + i)).toISOString().slice(0, 10), count: 0
+  }));
+  const env = activity(payload);
+  env.start();
+  await settle();
+  const nodes = env.nodes.get('githubHeatmap').children[0].children;
+  const july = nodes.find(node => node.textContent === 'Jul');
+  const firstOfJuly = nodes.find(node => node.title?.startsWith('2026-07-01:'));
+  assert.equal(july.style.gridColumn.split(' ')[0], firstOfJuly.style.gridColumn);
+  assert.equal(nodes.filter(node => node.className.startsWith('activity-cell ')).length, 21);
+});
+
 test('activity supports day/week keyboard navigation with one tab stop per chart', async () => {
   const payload = snapshot();
   payload.github.days = Array.from({ length: 10 }, (_, i) => ({ date: '2026-10-' + (13 + i), count: i }));

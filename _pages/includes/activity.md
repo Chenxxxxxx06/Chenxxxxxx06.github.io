@@ -11,7 +11,7 @@
       <div class="activity-heatmap" id="githubHeatmap" aria-label="GitHub contribution heatmap"></div>
       <div class="activity-key">
         <span id="githubHeatmapDetail"></span>
-        <span class="activity-legend">Less<i></i><i></i><i></i><i></i><i></i>More</span>
+        <span class="activity-legend" translate="no"><span>Less</span> <span class="activity-scale" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span> <span>More</span></span>
       </div>
     </section>
     <section class="activity-card activity-card--tokens" aria-labelledby="tokenHeading">
@@ -20,7 +20,7 @@
       <div class="activity-heatmap" id="tokenHeatmap" aria-label="AI token usage heatmap"></div>
       <div class="activity-key">
         <span id="tokenHeatmapDetail"></span>
-        <span class="activity-legend">Less<i></i><i></i><i></i><i></i><i></i>More</span>
+        <span class="activity-legend" translate="no"><span>Less</span> <span class="activity-scale" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span> <span>More</span></span>
       </div>
     </section>
   </div>

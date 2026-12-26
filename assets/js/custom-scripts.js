@@ -524,7 +524,10 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     var monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    var lastMonth = -1;
+    // When the first month is just a sliver, keep the next label on its actual week.
+    var nextMonth = Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1);
+    var lastMonth = nextMonth <= last.getTime() && nextMonth - firstSunday.getTime() < 21 * DAY_MS
+      ? first.getUTCMonth() : -1;
     var lastMonthColumn = -6;
     var cells = [];
 
@@ -533,8 +536,6 @@ document.addEventListener('DOMContentLoaded', function () {
       var column = Math.floor((date - firstSunday) / (7 * DAY_MS));
       var weekday = date.getUTCDay();
       var month = date.getUTCMonth();
-      // The first month can be partial. Shift the next label by a week
-      // when needed instead of skipping that month entirely.
       if (month !== lastMonth && column - lastMonthColumn >= 3) {
         var label = document.createElement('span');
         label.className = 'activity-heatmap__month';
