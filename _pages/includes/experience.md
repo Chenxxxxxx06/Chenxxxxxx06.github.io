@@ -28,14 +28,6 @@
         <h3><span>Research Assistant</span> <i>@</i> ZJUNLP</h3>
         <p class="school">Zhejiang University</p>
         <p class="mentor">Supervisor <strong>Prof. Ningyu Zhang</strong></p>
-      </div>
-    </li>
-    <li>
-      <img class="emblem thu" src="{{ '/assets/images/brand/thu-emblem.webp' | relative_url }}" alt="" width="48" height="48" loading="lazy">
-      <div>
-        <time datetime="2026-03">Mar – Apr 2026</time>
-        <h3><span>Research Assistant</span> <i>@</i> A non-CS school</h3>
-        <p class="school">Tsinghua University</p>
         <p class="note detour">A fun little detour!
           <svg viewBox="0 0 42 24" aria-hidden="true">
             <path d="M2 12C15 7 26 8 24 16c-2 9-15 2-8-4 6-6 15-5 23-5M32 2l7 5-6 6"/>

@@ -15,7 +15,7 @@
 <div class="resources"><a target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/2606.13578">arXiv {% include icon.html name="up" %}</a><a target="_blank" rel="noopener noreferrer" href="https://github.com/zjunlp/LabVLA">Code {% include icon.html name="up" %}</a></div>
 </article>
 <article class="entry" id="video">
-<small>Under review · Video anomaly detection</small>
+<small>Accepted · CCF-A · Video anomaly detection</small>
 <h3>Weakly Supervised Video Anomaly Detection via Ambiguous Region Awareness and Retrieval-Augmented Generation</h3>
 </article>
 <article class="entry">
