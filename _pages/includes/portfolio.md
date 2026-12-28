@@ -9,7 +9,7 @@
   <div class="work-grid" data-portfolio-track tabindex="0" role="group" aria-label="Projects">
     {% for item in site.data.projects %}
     <article class="portfolio-card" id="{{ item.id }}">
-      <a class="project" href="{{ item.repo }}" target="_blank" rel="noopener noreferrer" aria-label="{{ item.title | escape }} on GitHub">
+      <a class="project" href="{{ item.website | default: item.repo }}" target="_blank" rel="noopener noreferrer" aria-label="{{ item.title | escape }} {% if item.website %}project website{% else %}on GitHub{% endif %}">
         <div class="cover">
           <img src="{{ '/assets/portfolio/generated/' | append: item.id | append: '-pixel.webp' | relative_url }}" width="960" height="540" alt="" decoding="async">
         </div>

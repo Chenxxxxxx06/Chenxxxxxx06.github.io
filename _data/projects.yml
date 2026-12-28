@@ -2,12 +2,14 @@
   title: Argus
   description: I joined the team building agents that plan, review work, and resume long tasks.
   repo: https://github.com/lbx154/Argus
+  website: https://argusbot.cn/
   paper: https://arxiv.org/abs/2608.05144
   link_label: Team paper
 - id: labvla
   title: LabVLA
   description: Teaching robots to follow written protocols in scientific labs.
   repo: https://github.com/zjunlp/LabVLA
+  website: https://zjunlp.github.io/LabVLA/
   paper: https://arxiv.org/abs/2606.13578
   link_label: Paper
 - id: feng

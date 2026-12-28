@@ -1,0 +1,179 @@
+/* Hand-drawn details around the introduction and paper list. */
+:root {
+  --pen-blue: #365479;
+  --grass: #38594e;
+  --wash-orange: #ffa4738c;
+  --wash-blue: #97baf9a8;
+  --wash-yellow: #ffcf4c9c;
+}
+:root[data-theme="dark"] {
+  --pen-blue: #a9caff;
+  --grass: #9ccb9c;
+  --wash-orange: #ce5a357c;
+  --wash-blue: #527bcc99;
+  --wash-yellow: #aa7d31a1;
+}
+.intro {
+  position: relative;
+  padding-bottom: 95px;
+}
+.lede a {
+  position: relative;
+  text-decoration: none;
+  isolation: isolate;
+}
+.lede a::before {
+  content: "";
+  position: absolute;
+  inset: 58% -2px 1%;
+  z-index: -1;
+  clip-path: polygon(1% 14%,30% 6%,70% 7%,98% 0,100% 85%,75% 80%,44% 96%,16% 90%,0 100%);
+  background: var(--mark);
+  transform: rotate(-.7deg);
+}
+.lede a[href="#video"] { --mark: var(--wash-orange); }
+.lede a[href="#labvla"] { --mark: var(--wash-blue); }
+.lede a[href="#argus"] { --mark: var(--wash-yellow); }
+.garden-defs, .garden-bee, .meadow {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.garden-defs { overflow: hidden; }
+.garden-bee {
+  width: 12%;
+  top: 14.5%;
+  left: 53.4%;
+  color: var(--pen-blue);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .garden-bee .bee { animation: bee-flight 5s infinite ease-in-out; }
+  @keyframes bee-flight {
+    45% { translate: 3px -6px; }
+    72% { translate: -2px 1px; }
+  }
+}
+.meadow {
+  bottom: 0;
+  left: 37.5%;
+  width: 43%;
+  display: flex;
+  align-items: end;
+  gap: 1%;
+}
+.meadow-note {
+  display: flex;
+  align-items: baseline;
+  color: var(--pen-blue);
+  font: 500 clamp(20px,2vw,26px)/1 Pen, cursive;
+  margin: 0 -2% 6% 0;
+  transform: rotate(-6deg);
+  white-space: nowrap;
+}
+.meadow-note svg {
+  width: 2.45em;
+  margin: 0 0 -.65em .24em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 2.2;
+}
+.bloom-row {
+  position: relative;
+  width: 62%;
+  padding: 0 8.5%;
+  display: flex;
+  align-items: end;
+  flex: none;
+}
+.soil {
+  width: 100%;
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  color: var(--grass);
+}
+.bloom {
+  width: 33.333%;
+  overflow: visible;
+}
+.bloom .stem {
+  fill: none;
+  stroke: var(--grass);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+}
+.entry .my-name { box-shadow: inset 0 -.43em var(--wash-blue); }
+.papers-soon {
+  border-top: 1px dashed var(--line);
+  margin-top: 23px;
+  padding-top: 23px;
+  display: flex;
+  gap: 17px;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--body);
+  line-height: 1.45;
+}
+.papers-soon > svg {
+  width: 75px;
+  flex: none;
+  color: #2b3e50;
+}
+.papers-soon em {
+  position: relative;
+  display: inline-block;
+  font: 500 26px/1 Pen, cursive;
+  color: var(--rust);
+  transform: rotate(-4deg);
+  white-space: nowrap;
+  margin-left: 4px;
+}
+.papers-soon em svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  position: absolute;
+  width: 100%;
+  left: 0;
+  bottom: -.3em;
+}
+@media (min-width: 1220px) {
+  .bio .lede { font-size: 22px; }
+}
+@media (min-width: 1151px) and (max-width: 1300px) {
+  .garden-bee { width: 11.5%; left: 53%; }
+}
+@media (max-width: 1150px) and (min-width: 831px) {
+  .meadow { left: 40%; width: 42%; }
+  .garden-bee { left: 50%; top: 17%; }
+}
+@media (max-width: 980px) {
+  .garden-bee { width: 10%; left: 51%; top: 15%; }
+}
+@media (max-width: 830px) {
+  .garden-bee { display: none; }
+  .meadow { left: auto; right: 2%; width: 355px; }
+  .meadow-note { font-size: 22px; }
+}
+@media (max-width: 690px) {
+  .intro { padding-bottom: 91px; }
+  .photo span { padding-right: 14%; white-space: nowrap; }
+  .mascot-widget { width: 55%; right: -24%; }
+  .meadow { left: 0; right: auto; justify-content: center; width: min(100%,370px); }
+  .meadow-note { font-size: clamp(18px,5.3vw,22px); }
+  .bloom-row { width: 60%; padding: 0 6.5%; }
+  .papers-soon { gap: 12px; font-size: 16px; }
+  .papers-soon > svg { width: 57px; }
+  .papers-soon em { font-size: 23px; margin-left: 0; }
+}
+@media (max-width: 370px) {
+  .intro { padding-bottom: 79px; }
+}
+@media print {
+  .meadow, .garden-bee { display: none; }
+  .intro { padding-bottom: 32px; }
+}

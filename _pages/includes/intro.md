@@ -4,5 +4,6 @@
 <p class="lede">I work on <a href="#video">multimodal AI</a>, <a href="#labvla">embodied intelligence</a>, and <a href="#argus">AI agents</a>.</p>
 <p>I’m an undergraduate at <strong>Northwestern Polytechnical University</strong>. I expect to start my PhD at <strong>Peking University</strong> in 2027.</p>
 </div>
+{% include garden.html %}
 {% include author-profile.html %}
 </section>
